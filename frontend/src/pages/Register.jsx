@@ -19,7 +19,11 @@ const Register = ({ setIsAuthenticated }) => {
       setIsAuthenticated(true);
       navigate('/dashboard');
     } catch (err) {
-      setError(err.response?.data?.detail || 'Failed to register. Email might already exist.');
+      if (!err.response) {
+        setError('Server unreachable. Please ensure the backend is running.');
+      } else {
+        setError(err.response.data.detail || 'Registration failed. This email might already be in use.');
+      }
     } finally {
       setLoading(false);
     }
@@ -43,7 +47,7 @@ const Register = ({ setIsAuthenticated }) => {
       <div className="glass-card" style={{ width: '100%', maxWidth: '450px', padding: '2.5rem' }}>
         <div style={{ textAlign: 'center', marginBottom: '2rem' }}>
           <h2 style={{ fontSize: '2rem', marginBottom: '0.5rem' }}>Create Account</h2>
-          <p style={{ color: 'var(--text-muted)' }}>Join PrepAI and master your interviews</p>
+          <p style={{ color: 'var(--text-muted)' }}>Join Preparation AI and master your interviews</p>
         </div>
 
         {error && <div style={{ background: 'rgba(239, 68, 68, 0.1)', color: 'var(--error)', padding: '1rem', borderRadius: '8px', marginBottom: '1.5rem', border: '1px solid rgba(239, 68, 68, 0.2)' }}>{error}</div>}

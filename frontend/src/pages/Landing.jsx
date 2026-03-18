@@ -108,6 +108,36 @@ const Landing = () => {
         </div>
       </section>
 
+      {/* Typography & Brand Tokens Section */}
+      <section className="brand-showcase fade-in" style={{ padding: '4rem 0 8rem' }}>
+        <div className="container">
+          <div style={{ textAlign: 'center', marginBottom: '3rem' }}>
+            <div className="badge">DESIGN SYSTEM</div>
+            <h2>Premium <span className="gradient-text">Typography</span></h2>
+          </div>
+          
+          <div className="typo-showcase">
+            <div className="typo-grid">
+              <div className="font-preview">
+                <span className="label">Heading Font</span>
+                <span className="heading">Outfit</span>
+                <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem' }}>Geometric Sans designed for clarity and modern presence.</p>
+              </div>
+              <div className="font-preview">
+                <span className="label">Body & System Font</span>
+                <span className="body">Inter</span>
+                <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem' }}>The gold standard for UI readability. Optimized for high-density screens with exceptional legibility.</p>
+                <div className="token-row">
+                  <span className="token-chip">400 / Normal</span>
+                  <span className="token-chip">600 / SemiBold</span>
+                  <span className="token-chip">700 / Bold</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
       <style>{`
         .landing-page { overflow: hidden; }
         

@@ -51,6 +51,14 @@ export const interviewService = {
   getResults: async () => {
     const response = await api.get('/performance');
     return response.data;
+  },
+  createQuestion: async (questionData) => {
+    const response = await api.post('/questions', questionData);
+    return response.data;
+  },
+  executeCode: async (code, language) => {
+    const response = await api.post('/execute', { code, language });
+    return response.data;
   }
 };
 

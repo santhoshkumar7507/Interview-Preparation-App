@@ -1,13 +1,13 @@
-from fastapi import FastAPI
+import fastapi
 from fastapi.middleware.cors import CORSMiddleware
 from database import engine, Base
 import models
-from routers import users, questions, answers
+from routers import users, questions, answers, compiler
 
 # Create the database tables
 Base.metadata.create_all(bind=engine)
 
-app = FastAPI(title="AI Interview Prep Platform API")
+app = fastapi.FastAPI(title="Preparation AI API")
 
 # CORS configuration
 app.add_middleware(
@@ -22,7 +22,8 @@ app.add_middleware(
 app.include_router(users.router, tags=["Authentication"])
 app.include_router(questions.router, tags=["Questions"])
 app.include_router(answers.router, tags=["Answers"])
+app.include_router(compiler.router, tags=["Compiler"])
 
 @app.get("/")
 def read_root():
-    return {"message": "Welcome to the AI Interview Preparation Platform API"}
+    return {"message": "Welcome to the Preparation AI Intelligence Engine API"}

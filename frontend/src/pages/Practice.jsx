@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import { interviewService } from '../services/api';
-import { Send, CheckCircle2, XCircle, ChevronLeft, RefreshCcw, Award } from 'lucide-react';
+import { Send, CheckCircle2, XCircle, ChevronLeft, Award, Sparkles, BrainCircuit, Target, ArrowRight } from 'lucide-react';
 
 const Practice = () => {
   const [searchParams] = useSearchParams();
@@ -9,13 +9,11 @@ const Practice = () => {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [selectedAnswer, setSelectedAnswer] = useState('');
   const [showFeedback, setShowFeedback] = useState(false);
-  const [currentResult, setCurrentResult] = useState(null);
-  const [userAnswers, setUserAnswers] = useState([]); // To store all results for summary
+  const [userAnswers, setUserAnswers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [isFinished, setIsFinished] = useState(false);
-  const [error, setError] = useState(null);
-  const timerRef = useRef(null);
+  const [isCorrect, setIsCorrect] = useState(null);
   const navigate = useNavigate();
 
   const selectedTopic = searchParams.get('topic');
@@ -37,65 +35,55 @@ const Practice = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!selectedAnswer.trim()) return;
+    if (!selectedAnswer || showFeedback) return;
     
-    setError(null);
     setSubmitting(true);
     try {
       const data = await interviewService.submitAnswer(questions[currentIndex].id, selectedAnswer);
+      const correct = data.score === 100;
       
-      // Collect result for final summary
+      setIsCorrect(correct);
+      setShowFeedback(true);
+
       setUserAnswers(prev => [...prev, {
         question: questions[currentIndex],
         userAnswer: selectedAnswer,
         score: data.score,
         feedback: data.feedback,
-        isCorrect: data.score === 100
+        isCorrect: correct
       }]);
 
-      // Move to next question immediately (or finish)
-      if (currentIndex < questions.length - 1) {
-        setCurrentIndex(prev => prev + 1);
-        setSelectedAnswer('');
-        setError(null);
-      } else {
-        setIsFinished(true);
-      }
+      setTimeout(() => {
+        if (currentIndex < questions.length - 1) {
+          setCurrentIndex(prev => prev + 1);
+          setSelectedAnswer('');
+          setShowFeedback(false);
+          setIsCorrect(null);
+        } else {
+          setIsFinished(true);
+        }
+        setSubmitting(false);
+      }, 1500);
 
     } catch (err) {
       console.error("Failed to submit answer", err);
-      if (err.response?.status === 401) {
-        setError("Session expired. Please login again to save your progress.");
-      } else {
-        setError("Failed to submit answer. Please check your connection.");
-      }
-    } finally {
       setSubmitting(false);
     }
   };
 
-  const nextQuestion = () => {
-    if (timerRef.current) clearTimeout(timerRef.current);
-    
-    // Prevent multiple triggers
-    if (showFeedback && currentIndex < questions.length - 1) {
-      setCurrentIndex(prev => prev + 1);
-      setSelectedAnswer('');
-      setShowFeedback(false);
-      setCurrentResult(null);
-    } else if (showFeedback && currentIndex === questions.length - 1) {
-      setIsFinished(true);
-    }
-  };
-
-  if (loading) return <div className="container" style={{ textAlign: 'center', padding: '5rem' }}><h2>Loading questions...</h2></div>;
+  if (loading) return (
+    <div className="container" style={{ textAlign: 'center', padding: '10rem 2rem' }}>
+      <div className="animate-float" style={{ color: 'var(--primary)', marginBottom: '2rem' }}><BrainCircuit size={48} /></div>
+      <h2 style={{ fontSize: '2rem' }}>Assembling <span className="gradient-text">Challenges</span>...</h2>
+    </div>
+  );
 
   if (questions.length === 0) return (
-    <div className="container" style={{ textAlign: 'center', padding: '5rem' }}>
-      <div className="glass-card" style={{ padding: '3rem' }}>
-        <h2>No questions found for this category.</h2>
-        <p style={{ color: 'var(--text-muted)', margin: '1.5rem 0' }}>Please select another topic or check back later.</p>
-        <button onClick={() => navigate('/')} className="btn btn-outline"><ChevronLeft size={18} /> Back to Dashboard</button>
+    <div className="container" style={{ textAlign: 'center', padding: '10rem 2rem' }}>
+      <div className="glass-card fade-in-up" style={{ padding: '4rem', maxWidth: '600px', margin: '0 auto' }}>
+        <h2 style={{ fontSize: '2rem', marginBottom: '1rem' }}>Session <span className="gradient-text">Unavailable</span></h2>
+        <p style={{ color: 'var(--text-muted)', marginBottom: '3rem' }}>No telemetry data found for this specific specialization.</p>
+        <button onClick={() => navigate('/dashboard')} className="btn btn-primary"><ChevronLeft size={18} /> Back to Dashboard</button>
       </div>
     </div>
   );
@@ -105,52 +93,52 @@ const Practice = () => {
     const correctCount = userAnswers.filter(a => a.isCorrect).length;
 
     return (
-      <div className="container" style={{ maxWidth: '900px', padding: '3rem 2rem' }}>
-        <header style={{ textAlign: 'center', marginBottom: '3rem' }}>
-          <Award size={64} style={{ color: 'var(--primary)', marginBottom: '1rem' }} />
-          <h1 style={{ fontSize: '3rem' }}>Practice <span className="gradient-text">Complete</span></h1>
-          <p style={{ color: 'var(--text-muted)' }}>Here is your performance summary for {selectedTopic}</p>
+      <div className="container fade-in-up" style={{ maxWidth: '1000px', padding: '6rem 2rem' }}>
+        <header style={{ textAlign: 'center', marginBottom: '5rem' }}>
+          <div style={{ display: 'inline-flex', background: 'var(--primary-gradient)', padding: '12px', borderRadius: '16px', marginBottom: '2rem', boxShadow: '0 8px 30px var(--primary-glow)' }}>
+            <Award size={48} color="white" />
+          </div>
+          <h1 style={{ fontSize: '4rem', marginBottom: '1rem' }}>Preparation <span className="gradient-text">Complete</span></h1>
+          <p style={{ color: 'var(--text-muted)', fontSize: '1.2rem' }}>Evaluation metrics for your <strong>{selectedTopic}</strong> session.</p>
         </header>
 
-        <div className="glass-card" style={{ padding: '2.5rem', textAlign: 'center', marginBottom: '2rem' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-around', alignItems: 'center', flexWrap: 'wrap', gap: '2rem' }}>
-            <div>
-              <div style={{ fontSize: '4rem', fontWeight: 800, color: 'var(--primary)' }}>{totalScore}%</div>
-              <div style={{ color: 'var(--text-muted)' }}>Average Score</div>
-            </div>
-            <div>
-              <div style={{ fontSize: '4rem', fontWeight: 800, color: 'var(--success)' }}>{correctCount}/{userAnswers.length}</div>
-              <div style={{ color: 'var(--text-muted)' }}>Correct Answers</div>
-            </div>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '2rem', marginBottom: '4rem' }}>
+          <div className="glass-card stat-card" style={{ textAlign: 'center' }}>
+            <div className="stat-label">Total Performance</div>
+            <div className="stat-value gradient-text">{totalScore}%</div>
+            <p style={{ color: 'var(--text-dim)', fontSize: '0.9rem' }}>Aggregate mastery score</p>
+          </div>
+          <div className="glass-card stat-card" style={{ textAlign: 'center' }}>
+            <div className="stat-label">Accuracy Rate</div>
+            <div className="stat-value">{correctCount}/{userAnswers.length}</div>
+            <p style={{ color: 'var(--text-dim)', fontSize: '0.9rem' }}>Successful technical validations</p>
           </div>
         </div>
 
-        <h3 style={{ marginBottom: '1.5rem' }}>Detailed Review</h3>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
+        <h3 style={{ fontSize: '2rem', marginBottom: '2rem' }}>Detailed <span className="gradient-text">Analysis</span></h3>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '2rem' }}>
           {userAnswers.map((item, idx) => (
-            <div key={idx} className="glass-card" style={{ padding: '1.5rem', borderLeft: item.isCorrect ? '4px solid var(--success)' : '4px solid var(--error)' }}>
-              <div style={{ marginBottom: '1rem', fontWeight: 600 }}>Question {idx + 1}: {item.question.question_text}</div>
-              <div style={{ display: 'flex', gap: '1rem', marginBottom: '0.5rem' }}>
-                <span style={{ color: item.isCorrect ? 'var(--success)' : 'var(--error)', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+            <div key={idx} className="glass-card" style={{ padding: '2.5rem', borderLeft: `6px solid ${item.isCorrect ? 'var(--success)' : 'var(--error)'}` }}>
+              <div style={{ marginBottom: '1.5rem', fontSize: '1.1rem', fontWeight: 600, lineHeight: '1.6' }}>{item.question.question_text}</div>
+              <div style={{ display: 'flex', gap: '1rem', marginBottom: '1rem', flexWrap: 'wrap' }}>
+                <div className={`tag ${item.isCorrect ? 'tag-success' : 'tag-error'}`} style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                   {item.isCorrect ? <CheckCircle2 size={16} /> : <XCircle size={16} />} 
-                  Your Answer: {item.userAnswer}
-                </span>
-              </div>
-              {!item.isCorrect && (
-                <div style={{ color: 'var(--success)', marginBottom: '0.5rem' }}>
-                  Correct Answer: {item.question.correct_option}
+                  Input: {item.userAnswer}
                 </div>
-              )}
-              <div style={{ background: 'rgba(255,255,255,0.03)', padding: '1rem', borderRadius: '8px', marginTop: '0.5rem' }}>
-                <div style={{ fontWeight: 600, fontSize: '0.9rem', marginBottom: '0.25rem' }}>Explanation:</div>
-                <p style={{ fontSize: '0.95rem', color: 'var(--text-muted)' }}>{item.question.explanation}</p>
+                {!item.isCorrect && (
+                  <div className="tag tag-success">Reference: {item.question.correct_option}</div>
+                )}
+              </div>
+              <div style={{ background: 'var(--bg-surface)', padding: '1.5rem', borderRadius: '12px' }}>
+                <div style={{ fontWeight: 700, fontSize: '0.85rem', color: 'var(--primary)', marginBottom: '0.5rem', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Deep Dive</div>
+                <p style={{ fontSize: '1rem', color: 'var(--text-muted)', lineHeight: '1.6' }}>{item.question.explanation}</p>
               </div>
             </div>
           ))}
         </div>
 
-        <div style={{ marginTop: '3rem', textAlign: 'center' }}>
-          <button onClick={() => navigate('/')} className="btn btn-primary">Return to Dashboard</button>
+        <div style={{ marginTop: '5rem', textAlign: 'center' }}>
+          <button onClick={() => navigate('/dashboard')} className="btn btn-primary" style={{ padding: '16px 48px', fontSize: '1.1rem' }}>Return to Intelligence Hub</button>
         </div>
       </div>
     );
@@ -159,122 +147,110 @@ const Practice = () => {
   const currentQuestion = questions[currentIndex];
 
   return (
-    <div className="container" style={{ maxWidth: '800px', padding: '3rem 2rem' }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '2rem' }}>
-        <button onClick={() => navigate('/')} className="btn-outline" style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', border: 'none', padding: 0 }}>
-          <ChevronLeft size={20} /> Exit Session
+    <div className="container fade-in-up" style={{ maxWidth: '900px', padding: '6rem 2rem' }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '4rem' }}>
+        <button onClick={() => navigate('/dashboard')} className="btn-outline" style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', border: 'none', padding: '8px 16px', borderRadius: '12px' }}>
+          <ChevronLeft size={20} /> Exit Evaluation
         </button>
-        <div style={{ color: 'var(--text-muted)' }}>Step {currentIndex + 1} of {questions.length}</div>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
+          <div style={{ width: '150px', height: '6px', background: 'var(--bg-surface)', borderRadius: '3px', position: 'relative', overflow: 'hidden' }}>
+            <div style={{ position: 'absolute', top: 0, left: 0, height: '100%', width: `${((currentIndex + 1) / questions.length) * 100}%`, background: 'var(--primary-gradient)', transition: 'width 0.4s ease' }}></div>
+          </div>
+          <span style={{ fontSize: '0.9rem', color: 'var(--text-dim)', fontWeight: 600 }}>{currentIndex + 1} / {questions.length}</span>
+        </div>
       </div>
 
-      <div className="glass-card" style={{ padding: '2.5rem', marginBottom: '2rem' }}>
-        <div style={{ display: 'flex', gap: '1rem', marginBottom: '1.5rem' }}>
-          <span className="tag">{currentQuestion.topic}</span>
-          <span className={`tag ${currentQuestion.difficulty.toLowerCase()}`}>{currentQuestion.difficulty}</span>
+      <div className="glass-card" style={{ padding: '4rem', position: 'relative' }}>
+        <div style={{ display: 'flex', gap: '1rem', marginBottom: '2.5rem' }}>
+          <span className="tag" style={{ background: 'rgba(99, 102, 241, 0.1)', color: 'var(--primary)' }}>{currentQuestion.topic}</span>
+          <span className={`tag ${currentQuestion.difficulty.toLowerCase() === 'expert' ? 'tag-error' : (currentQuestion.difficulty.toLowerCase() === 'intermediate' ? 'tag-warning' : 'tag-success')}`}>{currentQuestion.difficulty} Challenge</span>
         </div>
-        <h2 style={{ fontSize: '1.75rem', lineHeight: '1.4', marginBottom: '2.5rem' }}>{currentQuestion.question_text}</h2>
+        
+        <h2 style={{ fontSize: '2.25rem', lineHeight: '1.4', marginBottom: '3.5rem', fontWeight: 700 }}>{currentQuestion.question_text}</h2>
 
-        {currentQuestion.question_type === 'MCQ' ? (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-            {JSON.parse(currentQuestion.options || '[]').map((option, idx) => (
-              <label 
-                key={idx} 
-                className={`choice-card ${selectedAnswer === option ? 'selected' : ''} ${showFeedback ? (option === currentQuestion.correct_option ? 'correct' : (selectedAnswer === option ? 'wrong' : '')) : ''}`}
-              >
-                <input 
-                  type="radio" 
-                  name="mcq" 
-                  value={option} 
-                  disabled={showFeedback}
-                  checked={selectedAnswer === option}
-                  onChange={(e) => setSelectedAnswer(e.target.value)}
-                  style={{ display: 'none' }}
-                />
-                <div className="radio-circle"></div>
-                <span>{option}</span>
-              </label>
-            ))}
-          </div>
-        ) : (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-            <textarea
-              value={selectedAnswer}
-              onChange={(e) => setSelectedAnswer(e.target.value)}
-              disabled={showFeedback}
-              placeholder={currentQuestion.question_type === 'Coding' ? "Write your code here..." : "Explain your answer..."}
-              style={{ 
-                minHeight: '200px', 
-                borderRadius: '12px', 
-                background: 'rgba(255,255,255,0.03)',
-                fontFamily: currentQuestion.question_type === 'Coding' ? 'JetBrains Mono, monospace' : 'inherit'
-              }}
-            />
-          </div>
-        )}
-
-        {error && (
-          <div className="glass-card" style={{ padding: '1.5rem', marginBottom: '1.5rem', border: '1px solid var(--error)', background: 'rgba(239, 68, 68, 0.05)', animation: 'fadeIn 0.3s ease' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', color: 'var(--error)', fontWeight: 600 }}>
-              <XCircle size={20} />
-              <span>{error}</span>
-            </div>
-            {error.includes("Session expired") && (
-              <button onClick={() => navigate('/login')} className="btn btn-primary" style={{ marginTop: '1rem', width: '100%', justifyContent: 'center' }}>
-                Go to Login
-              </button>
-            )}
-          </div>
-        )}
+        <div style={{ display: 'grid', gap: '1.25rem' }}>
+          {JSON.parse(currentQuestion.options || '[]').map((option, idx) => (
+            <label 
+              key={idx} 
+              className={`choice-box ${selectedAnswer === option ? 'selected' : ''} ${showFeedback ? (option === currentQuestion.correct_option ? 'correct' : (selectedAnswer === option ? 'wrong' : '')) : ''}`}
+            >
+              <input 
+                type="radio" 
+                name="mcq" 
+                value={option} 
+                disabled={showFeedback}
+                checked={selectedAnswer === option}
+                onChange={(e) => setSelectedAnswer(e.target.value)}
+                style={{ display: 'none' }}
+              />
+              <div className="choice-indicator"></div>
+              <span style={{ fontSize: '1.1rem' }}>{option}</span>
+            </label>
+          ))}
+        </div>
 
         <button 
           onClick={handleSubmit} 
           className="btn btn-primary" 
           disabled={submitting || !selectedAnswer} 
-          style={{ width: '100%', marginTop: '2.5rem', justifyContent: 'center' }}
+          style={{ width: '100%', marginTop: '4rem', padding: '18px', fontSize: '1.1rem' }}
         >
-          {submitting ? 'Submitting...' : <>{currentIndex < questions.length - 1 ? 'Next Question' : 'Finish Session'} <Send size={18} /></>}
+          {submitting ? 'Authenticating...' : <>{currentIndex < questions.length - 1 ? 'Next Validation' : 'Finalize Session'} <ArrowRight size={20} /></>}
         </button>
       </div>
 
       <style>{`
-        .tag { background: rgba(255,255,255,0.05); padding: 5px 15px; border-radius: 20px; font-size: 0.8rem; font-weight: 600; }
-        .tag.beginner { color: var(--success); }
-        .tag.intermediate { color: var(--warning); }
-        .tag.expert { color: var(--error); }
-        
-        .timer-bar {
-          position: absolute;
-          bottom: 0;
-          left: 0;
-          height: 3px;
-          background: var(--primary);
-          width: 100%;
-          animation: timerRun 3s linear forwards;
-        }
-        
-        @keyframes timerRun { from { width: 100%; } to { width: 0%; } }
-        
-        .choice-card {
-          padding: 1.25rem;
+        .choice-box {
+          padding: 1.5rem 2rem;
           border: 1px solid var(--border-color);
-          border-radius: 12px;
+          border-radius: 16px;
           display: flex;
           align-items: center;
-          gap: 1rem;
+          gap: 1.25rem;
           cursor: pointer;
-          transition: all 0.2s ease;
-          background: var(--glass-bg);
+          transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+          background: rgba(255, 255, 255, 0.02);
         }
-        .choice-card:hover:not(.disabled) { border-color: var(--primary); background: rgba(99, 102, 241, 0.05); }
-        .choice-card.selected { border-color: var(--primary); background: rgba(99, 102, 241, 0.1); }
-        .choice-card.correct { border-color: var(--success) !important; background: rgba(16, 185, 129, 0.1) !important; }
-        .choice-card.wrong { border-color: var(--error) !important; background: rgba(239, 68, 68, 0.1) !important; }
-        
-        .radio-circle { width: 20px; height: 20px; border: 2px solid var(--border-color); border-radius: 50%; position: relative; }
-        .selected .radio-circle { border-color: var(--primary); }
-        .selected .radio-circle::after { content: ''; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 10px; height: 10px; background: var(--primary); border-radius: 50%; }
-        
-        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        .choice-box:hover:not(.disabled) {
+          background: rgba(255, 255, 255, 0.05);
+          border-color: var(--border-bright);
+          transform: translateX(8px);
+        }
+        .choice-box.selected {
+          background: rgba(99, 102, 241, 0.08);
+          border-color: var(--primary);
+        }
+        .choice-indicator {
+          width: 24px;
+          height: 24px;
+          border: 2px solid var(--border-color);
+          border-radius: 50%;
+          transition: all 0.2s ease;
+          flex-shrink: 0;
+        }
+        .choice-box.selected .choice-indicator {
+          border-color: var(--primary);
+          border-width: 6px;
+          background: white;
+        }
+        .choice-box.correct {
+          background: rgba(16, 185, 129, 0.1) !important;
+          border-color: var(--success) !important;
+          color: var(--success);
+        }
+        .choice-box.correct .choice-indicator {
+          border-color: var(--success) !important;
+          background: var(--success) !important;
+        }
+        .choice-box.wrong {
+          background: rgba(239, 68, 68, 0.1) !important;
+          border-color: var(--error) !important;
+          color: var(--error);
+        }
+        .choice-box.wrong .choice-indicator {
+          border-color: var(--error) !important;
+          background: var(--error) !important;
+        }
       `}</style>
     </div>
   );

@@ -27,6 +27,23 @@ def get_questions(topic: Optional[str] = None, difficulty: Optional[str] = None,
         query = query.filter(models.Question.difficulty == difficulty)
     return query.all()
 
+class CreateQuestion(BaseModel):
+    topic: str
+    difficulty: str
+    question_text: str
+    question_type: str = "MCQ"
+    options: Optional[str] = None
+    correct_option: Optional[str] = None
+    explanation: Optional[str] = None
+
+@router.post("/questions", response_model=QuestionSchema)
+def create_question(question: CreateQuestion, db: Session = Depends(database.get_db)):
+    new_q = models.Question(**question.dict())
+    db.add(new_q)
+    db.commit()
+    db.refresh(new_q)
+    return new_q
+
 @router.post("/questions/seed")
 def seed_questions(db: Session = Depends(database.get_db)):
     from seed_data import seed_database
